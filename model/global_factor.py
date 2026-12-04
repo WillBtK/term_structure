@@ -380,6 +380,9 @@ def load_measure_panel(measure: str = "term_premium", tenor: float = 10.0,
         daily[cc] = _leg(cc, t2) if t1 <= 0 else _combine_forward(_leg(cc, t1), t1, _leg(cc, t2), t2)
         if daily[cc] is None:
             daily[cc] = pd.Series(dtype=float)
+    # a market missing from today's rebuild (its source failed) drops out of the factor
+    # rather than leaving an all-empty column that empties the balanced panel
+    markets = [cc for cc in markets if len(daily[cc])]
 
     back = {}                                                    # cc -> monthly continuous spliced
     if extend:

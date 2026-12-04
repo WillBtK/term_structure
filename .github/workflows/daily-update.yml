@@ -65,6 +65,17 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Restore the last good Bank of Canada curve
+        # canada/data is not committed, so a fresh runner has no fallback when BoC
+        # refuses the download (it did on 2026-12-04). Each successful run saves a copy;
+        # the newest one is restored here for the fetcher to fall back on.
+        uses: actions/cache@v4
+        with:
+          path: |
+            canada/data/boc_yield_curve.csv
+            canada/data/boc_yields.parquet
+          key: boc-curve-${{ github.run_id }}
+          restore-keys: boc-curve-
       - name: Refresh data + rebuild atlas (fast filter-forward path)
         timeout-minutes: 25       # fetch + filter-forward rebuild normally ~4-5 min
         env:

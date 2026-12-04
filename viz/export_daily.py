@@ -147,9 +147,22 @@ def build_canonical() -> pd.DataFrame:
     meta = {"names": NAMES, "order": ORDER, "instruments": {}}
     from model.neutral_anchor import forward_driver
     drivers = {}                     # market -> nominal forward (percent), for pass-through
+    skipped = []
     for cc, inst, pfile, kind, vm, m in SPECS:
-        prod = ProductionParams.from_json(PARAMS / pfile)
-        panel = _panel_daily(kind)
+        try:
+            prod = ProductionParams.from_json(PARAMS / pfile)
+            panel = _panel_daily(kind)
+        except Exception as exc:                                    # noqa: BLE001
+            # One market's source failing (e.g. the Bank of Canada refusing the download
+            # on a fresh runner with no cached copy) must not stop the other markets
+            # publishing. The US is the exception: everything downstream depends on it.
+            if cc == "US":
+                raise
+            from scheduler.freshness import annotate
+            annotate("warning", f"{cc} {inst} SKIPPED in today's rebuild ({exc}); its "
+                     f"published series keep their last values until the source recovers.")
+            skipped.append((cc, inst))
+            continue
         # Timely nowcast: extend the US curves past the ~1-week-lagged GSW batch with the
         # next-business-day H.15 CMT *change* (GSW-anchored increment splice). Provisional
         # + self-healing; see us.fetch_h15. Recorded in meta so the viz can flag it.
@@ -234,6 +247,10 @@ def build_canonical() -> pd.DataFrame:
             n_days=int(len(panel)))
         print(f"{cc} {inst}: {len(panel)} days "
               f"{panel.index.min().date()}..{panel.index.max().date()}")
+    if skipped:
+        meta["skipped"] = [f"{cc}:{inst}" for cc, inst in skipped]
+        built = {k.split(":")[0] for k in meta["instruments"]}
+        meta["order"] = [cc for cc in meta["order"] if cc in built]
     canon = pd.concat(parts, ignore_index=True)
     canon["date"] = pd.to_datetime(canon["date"])
     return canon.sort_values(["country", "instrument", "tenor", "date"]), meta
