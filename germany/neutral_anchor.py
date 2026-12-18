@@ -19,7 +19,6 @@ It read -0.87% for the euro area in mid-2008, implying a ~0.7% nominal neutral w
 the ECB hiked to 4.25% — worth +1.16pp of 2008 term premium on its own. Files stay on
 disk for research; no published series uses them.
 
-Consensus is proprietary: commit privately, publish only the derived premium.
 """
 from __future__ import annotations
 

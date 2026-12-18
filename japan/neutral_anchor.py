@@ -25,7 +25,6 @@ the CPI/Tankan bridge. A model-filtered r* rewrote pre-survey history with paths
 market participant priced — the same review that held Germany's activation — and the
 one-rule outcome is that ALL markets anchor on surveys only, where surveys exist.
 
-Consensus is proprietary: commit privately, publish only the derived premium.
 """
 from __future__ import annotations
 

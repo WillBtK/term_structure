@@ -14,4 +14,4 @@ quarterly from 2014. One correction applied on ingest: the 2026-04-13 T-bill cel
 of the re-extraction duplicated the 2026-07-13 value; the distinct reading from
 the first delivery (2.4241) was restored.
 
-PROPRIETARY: commit privately only. Publish derived premia, never these inputs.
+Source: one-off Consensus Economics snapshot; committed so the anchor is reproducible.

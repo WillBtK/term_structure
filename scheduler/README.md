@@ -20,8 +20,8 @@ separated so the daily job never runs the convergence-fragile optimizer.
 proxy flakiness, so FRED/NY-Fed/etc. all resolve) it runs `daily_update`, then
 `supabase_export`. When the Supabase secrets are set, `supabase_export` upserts the
 dataset tables **and uploads `viz/artifact.html` to a public Supabase Storage
-bucket** — a stable, auto-updating public URL you can share **while this GitHub repo
-stays private** (GitHub Pages would require a public repo on the free tier, which is
+bucket** — a stable, auto-updating public URL you can share whether or not the GitHub
+repo is public (GitHub Pages would require a public repo on the free tier, which is
 why Pages was dropped). No Artifact tool and no daily 13 MB git commit needed.
 
 One-time owner setup: enable Actions; add repo secrets `SUPABASE_URL` /

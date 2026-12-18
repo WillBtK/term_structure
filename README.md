@@ -17,7 +17,7 @@ data ingestion and each market's sample window differ.
 |---|---|
 | **The Atlas** (`/viz`) | self-contained HTML: the daily term-premium dataset, decompositions, cross-checks, the global cycle |
 | **The scenario sheet** (`/scenarios`) | macro paths in → ten-year yield and bond return out, four markets |
-| **Exports** (`/exports`) | derived monthly series handed to other repos (clone — this repo is private) |
+| **Exports** (`/exports`) | derived monthly series handed to other repos |
 | **Decks** (`/presentation`) | the twelve-slide deck and the two-page executive summary |
 
 Everything downstream rests on one object: a daily, six-market decomposition of the
@@ -164,9 +164,8 @@ That asymmetry is the point: the expensive input can lapse and the anchor still 
 Effect on the 10y premium at adoption: DE +0.37pp, CA +0.25pp, CH +0.25pp,
 UK −0.23pp, JP −0.04pp. See **`validation/FINDINGS_anchors.md`**.
 
-> **Proprietary inputs stay private.** The Consensus Economics rung-1 files are
-> committed only to this private repo. Publish the derived premium, never the raw
-> survey — this is why the repo is private and why `/exports` is clone-only.
+> **Consensus Economics inputs.** The rung-1 files are a one-off Consensus Economics
+> snapshot, committed alongside the public rungs so every anchor is reproducible.
 
 ## Regime detection
 
@@ -523,7 +522,7 @@ multi-start is opt-in for cold fits.
 caches and benchmarks → `export_daily` → `global_factor` → `thin_daily` →
 `build_artifact`); `reestimate.py` is the slow warm-started re-estimation;
 `supabase_export.py` upserts the Supabase tables and publishes the Atlas to a public
-bucket while this repo stays private.
+bucket.
 
 **Two runs a day**, each placed just *after* a publication the other misses:
 **00:45 UTC** (clears the MoF JGB post at 09:30 JST) and **12:15 UTC** (clears the BoE
@@ -572,7 +571,7 @@ All six markets are **done** and in production. Per-market notes:
 /scheduler      # cadence: weekly re-estimation, daily filter-forward, Supabase export
 /viz            # canonical daily dataset -> thinned payload -> self-contained Atlas
 /presentation   # the deck and the two-page executive summary (+ PDF/PPTX exporters)
-/exports        # derived series handed to other repos (clone, not raw URL — repo is private)
+/exports        # derived series handed to other repos
 ```
 
 ## Session guidance

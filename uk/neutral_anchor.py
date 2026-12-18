@@ -8,7 +8,6 @@ level-bridged over their overlap (Jun-2023 onward). NaN before the
 survey era, so pre-2017 history keeps the yields-only constant-theta decomposition.
 No model r* anywhere in the construction. See model.neutral_anchor.build_survey_neutral.
 
-Consensus is proprietary: commit privately, publish only the derived premium.
 """
 from __future__ import annotations
 

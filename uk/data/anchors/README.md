@@ -15,5 +15,4 @@ Format: `date,value` — survey publication date, percent p.a. Semiannual (Apr/O
 to 2013, quarterly from 2014. Values to 2004 are published roundings (0.1pp);
 later values are full-precision panel means.
 
-PROPRIETARY: commit privately only (this repo is private). Publish derived
-premia, never these inputs.
+Source: one-off Consensus Economics snapshot; committed so the anchor is reproducible.

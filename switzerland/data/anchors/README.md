@@ -13,7 +13,7 @@ Format: `date,value` — survey publication date, percent p.a. Semiannual to 201
 quarterly from 2014. The CPI column passed the post-2021 plausibility test (mild
 bump 1.03->1.18, easing to ~1.0 — consistent with Switzerland's small shock).
 
-PROPRIETARY: commit privately only. Publish derived premia, never these inputs.
+Source: one-off Consensus Economics snapshot; committed so the anchor is reproducible.
 
 
 ## KOF Consensus Forecast (public, auto-refreshed — added 2026-08-20)

@@ -39,8 +39,7 @@ Rung 1 is typically the proprietary, short-history series; rungs 2-4 are public 
 auto-refreshable. That asymmetry is the point: the expensive input can be a frozen
 snapshot, and the anchor still tracks after it lapses.
 
-All inputs are committed ``date,value`` CSVs (values in PERCENT). Proprietary surveys
-belong in a private repo — publish the derived premium, never the raw survey.
+All inputs are committed ``date,value`` CSVs (values in PERCENT).
 """
 from __future__ import annotations
 

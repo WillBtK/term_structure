@@ -16,7 +16,6 @@ residual risk, documented rather than modelled, is drift in the true real compon
 away from the calibration decade. Cross-check at the 2026 handover: KOF pi_5y 0.90%
 vs Consensus 6-10y CPI 0.97%.
 
-Consensus is proprietary: commit privately, publish only the derived premium.
 """
 from __future__ import annotations
 

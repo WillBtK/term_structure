@@ -1,23 +1,17 @@
 # Exports for other repos
 
-**Clone the repo — do not use a raw URL, for any file in this directory.** This repo
-is private, and `raw.githubusercontent.com` returns 404 for private repos regardless
-of caller or token in the URL — see the note under `us_term_premia_monthly.csv` below,
-which corrects an earlier wrong instruction with exactly this mistake. Standing
-constraint: the repo stays private because the Consensus Economics inputs are
-proprietary; everything in `exports/` is a **derived** premium/factor, which is why
-it's fine to hand out, but the delivery mechanism still has to be a clone.
+Everything in `exports/` is a derived premium or factor. Fetch files by cloning the
+repo, or over a raw URL if the repo is public. While the repo is private,
+`raw.githubusercontent.com` returns 404 regardless of caller or token, so a clone is
+the dependable route.
 
 ## `us_term_premia_monthly.csv`
 
 Monthly US term premia for `WillBtK/imf_fiscal_sensitivity`, which regresses yields and
 premia on CBO fiscal projections and currently uses ACM.
 
-**Clone the repo — do not use a raw URL.** An earlier version of this file said to
-fetch over `raw.githubusercontent.com` "the same way that repo fetches CBO". That was
-wrong: the CBO mirrors are public, **this repo is private**, and
-`raw.githubusercontent.com` returns 404 for private repos regardless of caller or token
-in the URL.
+Clone the repo to fetch it. A raw `raw.githubusercontent.com` URL works only while the
+repo is public; for a private repo it returns 404 regardless of caller or token.
 
 ```bash
 git clone --depth 1 https://github.com/WillBtK/term_structure /home/user/term_structure

@@ -122,9 +122,8 @@ constant the underlying study declines to estimate.
 
 ## 6. Fixed on our side
 
-`exports/README.md` told them to fetch over `raw.githubusercontent.com`. That is wrong —
-this repo is **private**, and raw.githubusercontent 404s for private repos regardless of
-caller. Corrected to an authenticated clone.
+`exports/README.md` told them to fetch over `raw.githubusercontent.com`. That fails while
+the repo is private: raw.githubusercontent 404s for private repos regardless of caller. Corrected to an authenticated clone.
 
 ## 7. Outstanding: node density is their binding interpolation constraint
 

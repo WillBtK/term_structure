@@ -34,7 +34,6 @@ Releases are intermittent/irregular; the loader carries the last observation **f
 4. **No files** → yields-only (constant-θ) fallback, logged.
 
 ## Provenance / licensing
-Consensus Economics is **proprietary** — commit the two `consensus_*.csv` only to this
-**private** repo, and we publish only the derived term premium, never the raw survey.
+The two `consensus_*.csv` files are a one-off Consensus Economics snapshot.
 Ferreira (Fed) and Tankan (BoJ) are public. Committing the CSVs keeps the atlas
 self-contained and reproducible without any live or subscription access.

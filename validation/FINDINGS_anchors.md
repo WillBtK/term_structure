@@ -106,7 +106,7 @@ the criteria are ever revised, it happens in review, never to pass a failed run.
 
 ## Provenance and upkeep
 
-Consensus files are a frozen, proprietary one-off (private repo; derived premia only).
+Consensus files are a frozen one-off snapshot.
 Public rungs auto-refresh weekly: ECB SPF (API), BoE MPS (per-round xlsx crawl, the
 neutral question preferred, the Bank-Rate-path sheet identified by its MPC-dated rows
 after an early fallback bug read a gilt-stock 400 as a rate), BoC MPS (quarterly HTML),

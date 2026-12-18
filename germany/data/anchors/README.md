@@ -31,8 +31,7 @@ A failed fetch keeps the committed file rather than overwriting it.
 | `consensus_shortrate_ea_6_10y.csv` | Consensus Economics **6–10 year ahead** forecast of the euro-area **3-month interbank rate** | 2016-10+ |
 | `consensus_cpi_de_6_10y.csv` | Consensus Economics **6–10 year ahead** forecast of **German CPI inflation** | 1990+ |
 
-These are Consensus Economics data: this repo is private, and only the *derived* term
-premium is ever published — never the raw survey.
+These are a one-off Consensus Economics snapshot, committed so the anchor is reproducible.
 
 **They are deliberately allowed to go stale.** That is what the degradation ladder is
 for. While the short-rate file is inside its staleness window (`STALENESS_DAYS = 550`)

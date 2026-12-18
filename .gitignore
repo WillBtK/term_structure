@@ -58,7 +58,7 @@ scheduler/supabase_stage/
 !us/data_store/
 !us/data_store/**
 
-# anchor seeds/rungs are COMMITTED (proprietary Consensus: private repo only)
+# anchor seeds/rungs are COMMITTED (includes the one-off Consensus Economics snapshot)
 !us/data/anchors/
 !us/data/anchors/**
 !uk/data/anchors/
