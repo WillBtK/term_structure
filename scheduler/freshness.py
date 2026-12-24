@@ -28,8 +28,18 @@ the SNB slower, and every one of them takes its own public holidays. A fixed
 a dead US feed. So the budget is **derived from each series' own recent behaviour**:
 the longest quiet spell it has had lately, plus a grace margin. A series is stale
 when it has gone quiet for materially longer than it normally does — which needs no
-per-market table, adapts automatically when a publisher changes cadence, and cannot
-be invalidated by a holiday the code does not know about.
+per-market table and adapts automatically when a publisher changes cadence.
+
+Holidays and the year end
+-------------------------
+Business days are counted on each market's own holiday calendar (the ``holidays``
+package: England for the UK, TARGET for Germany, US federal for the US, and the
+national calendars for Japan, Canada and Switzerland), so a bank holiday never counts
+against a series. Publishers also go quiet around Christmas on days that are not
+holidays: the BoE published nothing from 18 to 23 December 2026, all ordinary business
+days. So a series whose silence touches the year-end season (``YEAR_END``) earns
+``YEAR_END_GRACE`` extra business days. A source that is still dark once that is used
+up -- into the first week of January -- fails as before.
 
 Usage:
     python -m scheduler.freshness            # print the report
@@ -46,6 +56,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+try:                                    # optional: without it, weekends only
+    import holidays as _holidays
+except ImportError:                     # pragma: no cover
+    _holidays = None
+
 logger = logging.getLogger("scheduler.freshness")
 ROOT = Path(__file__).resolve().parent.parent
 DAILY = ROOT / "viz" / "data_daily.parquet"
@@ -54,6 +69,15 @@ CADENCE_WINDOW_DAYS = 180   # how much recent history defines "how this series b
 GRACE_BUSINESS_DAYS = 2     # slack on top of its own worst recent gap
 MIN_BUDGET_DAYS = 3         # floor: never alarm on a normal weekend + one holiday
 RELATIVE_STALE_DAYS = 14    # calendar days behind the freshest series (the second check)
+YEAR_END = ((12, 15), (1, 5))   # (month, day) .. (month, day): the Christmas quiet season
+YEAR_END_GRACE = 5              # extra business days for a silence that touches it
+
+# Each market's holiday calendar, as ``holidays`` arguments.
+MARKET_CALENDARS = {
+    "US": ("country", "US", None), "UK": ("country", "GB", "ENG"),
+    "DE": ("financial", "XECB", None), "JP": ("country", "JP", None),
+    "CA": ("country", "CA", None), "CH": ("country", "CH", None),
+}
 
 # BATCH PUBLISHERS — where the derived budget is wrong, and why.
 #
@@ -74,15 +98,41 @@ BATCH_PUBLISHERS = {
 }
 
 
-def business_days_between(start: date, end: date) -> int:
-    """Business days from ``start`` to ``end`` (weekends excluded, holidays not — the
-    grace margin absorbs those, which is why the budget is derived rather than fixed)."""
-    return int(np.busday_count(np.datetime64(start, "D"), np.datetime64(end, "D")))
+def market_holidays(market: str | None, start: date, end: date) -> list:
+    """The market's holidays between ``start`` and ``end`` (empty if unknown, or if the
+    ``holidays`` package is not installed)."""
+    spec = MARKET_CALENDARS.get((market or "").split(":")[0])
+    if spec is None or _holidays is None:
+        return []
+    kind, code, subdiv = spec
+    years = range(start.year, end.year + 1)
+    try:
+        cal = (_holidays.financial_holidays(code, years=years) if kind == "financial"
+               else _holidays.country_holidays(code, subdiv=subdiv, years=years))
+    except Exception:                                           # noqa: BLE001
+        return []
+    return sorted(d for d in cal if start <= d <= end)
+
+
+def business_days_between(start: date, end: date, holidays=()) -> int:
+    """Business days from ``start`` to ``end``: weekends and the given holidays excluded."""
+    return int(np.busday_count(np.datetime64(start, "D"), np.datetime64(end, "D"),
+                               holidays=[np.datetime64(h, "D") for h in holidays]))
+
+
+def touches_year_end(start: date, end: date) -> bool:
+    """Whether the span ``start``..``end`` overlaps the year-end season."""
+    (m0, d0), (m1, d1) = YEAR_END
+    for y in range(start.year - 1, end.year + 1):
+        s0, s1 = date(y, m0, d0), date(y + 1, m1, d1)
+        if start <= s1 and end >= s0:
+            return True
+    return False
 
 
 def cadence_budget(dates, window_days: int = CADENCE_WINDOW_DAYS,
                    grace: int = GRACE_BUSINESS_DAYS,
-                   floor: int = MIN_BUDGET_DAYS) -> int:
+                   floor: int = MIN_BUDGET_DAYS, market: str | None = None) -> int:
     """How long this series is allowed to go quiet, in business days, judged by how
     long it *normally* goes quiet.
 
@@ -98,7 +148,8 @@ def cadence_budget(dates, window_days: int = CADENCE_WINDOW_DAYS,
     recent = [x for x in d if x >= cutoff]
     if len(recent) < 2:
         recent = d[-2:]
-    worst = max(business_days_between(a, b) for a, b in zip(recent, recent[1:]))
+    hols = market_holidays(market, recent[0], recent[-1])
+    worst = max(business_days_between(a, b, hols) for a, b in zip(recent, recent[1:]))
     return max(floor, worst + grace)
 
 
@@ -145,8 +196,11 @@ def audit(series: dict, as_of: date | None = None,
         if key in BATCH_PUBLISHERS:
             budget, basis = BATCH_PUBLISHERS[key]
         else:
-            budget, basis = cadence_budget(dates, **budget_kw), "cadence"
-        behind = business_days_between(last, as_of)
+            budget, basis = cadence_budget(dates, market=key, **budget_kw), "cadence"
+        behind = business_days_between(last, as_of, market_holidays(key, last, as_of))
+        if touches_year_end(last, as_of):
+            budget += YEAR_END_GRACE
+            basis += " + year end"
         behind_newest = (newest - last).days
         out.append(Verdict(key=key, last=last, behind=behind, budget=budget,
                            behind_newest=behind_newest,
@@ -155,7 +209,7 @@ def audit(series: dict, as_of: date | None = None,
                            # by up to a full period, so the relative check would fire on
                            # it every month for no reason. Its absolute budget above is
                            # the meaningful test.
-                           lagging=(basis == "cadence") and behind_newest > relative_days,
+                           lagging=basis.startswith("cadence") and behind_newest > relative_days,
                            basis=basis))
     return sorted(out, key=lambda v: (-v.behind, v.key))
 
@@ -180,7 +234,7 @@ def report(verdicts: list, annotate_ci: bool = True) -> str:
         lines.append(f"{v.key.ljust(width)}  {v.last}  {v.behind:>6}  {v.budget:>6}"
                      f"  {v.behind_newest:>9}  {v.status:<7} {v.basis}")
         if annotate_ci and v.stale:
-            why = ("its own recent cadence" if v.basis == "cadence"
+            why = ("its own recent cadence" if v.basis.startswith("cadence")
                    else f"its publication period ({v.basis})")
             annotate("error", f"STALE: {v.key} ends {v.last} — {v.behind} business days "
                               f"behind today, against a {v.budget}-day budget from "

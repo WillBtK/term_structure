@@ -11,6 +11,7 @@ scipy==1.11.4            # term_premium.py (matrix exponential)
 statsmodels==0.14.4      # macro.fetch_headline_cpi (UK CPI seasonal adjustment: the ONS publishes none)
 pyarrow>=14,<16          # parquet caches
 requests>=2.31           # GSW / SF Fed downloads (urllib fallback if absent)
+holidays>=0.60           # market holiday calendars for the freshness check (scheduler.freshness)
 
 # Optional but recommended
 supabase>=2.4            # daily upsert of the dataset + publish the Atlas to Storage (scheduler.supabase_export)

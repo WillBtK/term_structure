@@ -13,6 +13,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from scheduler.freshness import (audit, business_days_between, cadence_budget,
+                                 market_holidays, touches_year_end,
                                  report)
 
 
@@ -162,3 +163,41 @@ def test_a_failed_source_refresh_is_annotated_not_just_logged(monkeypatch, capsy
     out = capsys.readouterr().out
     assert out.startswith("::warning::")
     assert "US GSW (nominal)" in out and "HTTP 503" in out
+
+
+# ------------------------------------------------------- holidays and the year end
+
+def test_market_holidays_do_not_count():
+    """28 Dec 2026 is an English bank holiday (Boxing Day substitute): from Thu 24 to
+    Tue 29 Dec is one UK business day (the 24th), not two."""
+    assert business_days_between(date(2026, 12, 24), date(2026, 12, 29),
+                                 market_holidays("UK:nominal", date(2026, 12, 24),
+                                                 date(2026, 12, 29))) == 1
+
+
+def test_bank_of_england_christmas_pause_is_not_stale():
+    """The 2026 case: BoE files end Thu 17 Dec and nothing appears to the 24th, though
+    18-23 Dec are ordinary business days. The year-end allowance covers it."""
+    asof = date(2026, 12, 24)
+    dates = bdays(date(2026, 12, 17), 120)
+    v = audit({"UK:nominal": dates}, as_of=asof)[0]
+    assert v.behind == 5 and not v.stale and "year end" in v.basis
+
+
+def test_a_source_dead_past_the_year_end_still_fails():
+    asof = date(2027, 1, 15)
+    dates = bdays(date(2026, 12, 17), 120)
+    assert audit({"UK:nominal": dates}, as_of=asof)[0].stale
+
+
+def test_the_same_pause_outside_the_season_is_stale():
+    asof = date(2026, 10, 9)
+    dates = bdays(date(2026, 10, 1), 120)
+    v = audit({"UK:nominal": dates}, as_of=asof)[0]
+    assert v.stale and "year end" not in v.basis
+
+
+def test_touches_year_end_spans_the_turn_of_the_year():
+    assert touches_year_end(date(2026, 12, 30), date(2027, 1, 2))
+    assert touches_year_end(date(2027, 1, 4), date(2027, 1, 8))
+    assert not touches_year_end(date(2026, 11, 2), date(2026, 11, 20))
