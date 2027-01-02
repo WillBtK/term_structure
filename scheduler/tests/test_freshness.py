@@ -13,7 +13,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from scheduler.freshness import (audit, business_days_between, cadence_budget,
-                                 market_holidays, touches_year_end,
+                                 market_holidays, pause_days, touches_year_end,
                                  report)
 
 
@@ -177,11 +177,16 @@ def test_market_holidays_do_not_count():
 
 def test_bank_of_england_christmas_pause_is_not_stale():
     """The 2026 case: BoE files end Thu 17 Dec and nothing appears to the 24th, though
-    18-23 Dec are ordinary business days. The year-end allowance covers it."""
+    18-23 Dec are ordinary business days."""
     asof = date(2026, 12, 24)
     dates = bdays(date(2026, 12, 17), 120)
-    v = audit({"UK:nominal": dates}, as_of=asof)[0]
-    assert v.behind == 5 and not v.stale and "year end" in v.basis
+    assert not audit({"UK:nominal": dates}, as_of=asof)[0].stale
+
+
+def test_year_end_allowance_covers_an_unannounced_pause():
+    """A market with no stated pause (Japan here) going quiet over Christmas."""
+    v = audit({"JP:nominal": bdays(date(2026, 12, 17), 120)}, as_of=date(2026, 12, 24))[0]
+    assert not v.stale and "year end" in v.basis
 
 
 def test_a_source_dead_past_the_year_end_still_fails():
@@ -201,3 +206,22 @@ def test_touches_year_end_spans_the_turn_of_the_year():
     assert touches_year_end(date(2026, 12, 30), date(2027, 1, 2))
     assert touches_year_end(date(2027, 1, 4), date(2027, 1, 8))
     assert not touches_year_end(date(2026, 11, 2), date(2026, 11, 20))
+
+
+# ----------------------------------------------------------- announced pauses
+
+def test_boe_festive_pause_does_not_count():
+    """2 Jan 2027: BoE data still end 17 Dec, as announced (pause 18 Dec - 4 Jan)."""
+    v = audit({"UK:nominal": bdays(date(2026, 12, 17), 120)}, as_of=date(2027, 1, 2))[0]
+    assert not v.stale and "BoE festive pause" in v.basis
+
+
+def test_boe_dark_well_after_the_pause_fails():
+    v = audit({"UK:nominal": bdays(date(2026, 12, 17), 120)}, as_of=date(2027, 1, 12))[0]
+    assert v.stale
+
+
+def test_pause_applies_only_to_its_market():
+    assert pause_days("US:nominal", date(2026, 12, 17), date(2027, 1, 2)) == []
+    d = pause_days("UK:real", date(2026, 12, 17), date(2027, 1, 2))
+    assert d[0] == date(2026, 12, 18) and d[-1] == date(2027, 1, 2)

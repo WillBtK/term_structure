@@ -41,6 +41,12 @@ days. So a series whose silence touches the year-end season (``YEAR_END``) earns
 ``YEAR_END_GRACE`` extra business days. A source that is still dark once that is used
 up -- into the first week of January -- fails as before.
 
+Announced pauses are stated, not guessed (``PUBLICATION_PAUSES``). The BoE stops
+publishing its yield curves over Christmas and New Year -- in 2026 from Friday
+18 December to Monday 4 January, backfilling the missed days on return -- and says it
+intends to do so every year. Business days inside such a window do not count against
+that market.
+
 Usage:
     python -m scheduler.freshness            # print the report
     python -m scheduler.freshness --check    # exit 1 if anything is stale (CI gate)
@@ -71,6 +77,13 @@ MIN_BUDGET_DAYS = 3         # floor: never alarm on a normal weekend + one holid
 RELATIVE_STALE_DAYS = 14    # calendar days behind the freshest series (the second check)
 YEAR_END = ((12, 15), (1, 5))   # (month, day) .. (month, day): the Christmas quiet season
 YEAR_END_GRACE = 5              # extra business days for a silence that touches it
+
+# Announced publication pauses: market -> ((month, day) start, (month, day) end, source).
+# Business days inside the window (which may run over the new year) are not counted.
+PUBLICATION_PAUSES = {
+    "UK": ((12, 18), (1, 4),
+           "BoE festive pause: last publication 18 Dec, resumes 4 Jan, annual from 2026"),
+}
 
 # Each market's holiday calendar, as ``holidays`` arguments.
 MARKET_CALENDARS = {
@@ -112,6 +125,23 @@ def market_holidays(market: str | None, start: date, end: date) -> list:
     except Exception:                                           # noqa: BLE001
         return []
     return sorted(d for d in cal if start <= d <= end)
+
+
+def pause_days(market: str | None, start: date, end: date) -> list:
+    """Dates between ``start`` and ``end`` that fall in the market's announced
+    publication pause, if it has one."""
+    spec = PUBLICATION_PAUSES.get((market or "").split(":")[0])
+    if spec is None:
+        return []
+    (m0, d0), (m1, d1), _ = spec
+    out = []
+    for y in range(start.year - 1, end.year + 1):
+        a = date(y, m0, d0)
+        b = date(y + 1 if (m1, d1) < (m0, d0) else y, m1, d1)
+        lo, hi = max(a, start), min(b, end)
+        if lo <= hi:
+            out += [d.date() for d in pd.date_range(lo, hi)]
+    return sorted(set(out))
 
 
 def business_days_between(start: date, end: date, holidays=()) -> int:
@@ -197,8 +227,12 @@ def audit(series: dict, as_of: date | None = None,
             budget, basis = BATCH_PUBLISHERS[key]
         else:
             budget, basis = cadence_budget(dates, market=key, **budget_kw), "cadence"
-        behind = business_days_between(last, as_of, market_holidays(key, last, as_of))
-        if touches_year_end(last, as_of):
+        paused = pause_days(key, last, as_of)
+        behind = business_days_between(last, as_of,
+                                       market_holidays(key, last, as_of) + paused)
+        if paused:
+            basis += " + " + PUBLICATION_PAUSES[key.split(":")[0]][2].split(":")[0]
+        elif touches_year_end(last, as_of):     # an announced pause replaces the guess
             budget += YEAR_END_GRACE
             basis += " + year end"
         behind_newest = (newest - last).days
